@@ -6,7 +6,7 @@ Deterministic AST + multi-file CSS/token static scanner for React/TSX/JSX/CSS/HT
 - Full 19-rule catalog (A11Y-001..008, TOKEN-001..002, PERF-001..003, SLOP-001..006)
 - TypeScript compiler AST analysis (via scripts/ast_analyzer.mjs when Node + TS are available)
   with cross-file wrapper component resolution + Python fallback
-- Multi-file CSS variable & class resolution across styles/tokens.css and project stylesheets
+- Multi-file CSS variable & class resolution across design/tokens.css and project stylesheets
 - .designrc.json severity overrides with Blocker protection
 - .design/audit-baseline.json time-boxed (90-day) waiver evaluation
 - Weighted scoring: max(0, 100 - blockers*100 - majors*5 - minors*1)
@@ -147,11 +147,35 @@ RULES = {
         "title": "Single-word italic/gradient headline accent.",
         "remediation": "Apply uniform typographic weight and solid high-contrast text color.",
     },
+    "MOB-001": {
+        "severity": "major",
+        "detection": "static",
+        "title": "Unvirtualized list rendering or array index used as list key.",
+        "remediation": "Use FlatList/FlashList/ListView.builder/LazyColumn with a stable item ID key.",
+    },
+    "MOB-002": {
+        "severity": "blocker",
+        "detection": "static",
+        "title": "Mobile icon-only interactive control missing accessibility label.",
+        "remediation": "Add accessibilityLabel (RN/SwiftUI), contentDescription (Compose), or semanticLabel (Flutter).",
+    },
+    "MOB-003": {
+        "severity": "major",
+        "detection": "static",
+        "title": "Mobile touch target strictly below 44pt (iOS) / 48dp (Android).",
+        "remediation": "Ensure interactive targets are >= 44pt (iOS) or >= 48dp (Android), or add hitSlop.",
+    },
+    "MOB-004": {
+        "severity": "major",
+        "detection": "static",
+        "title": "Dynamic Type / OS font scaling explicitly disabled (allowFontScaling={false}).",
+        "remediation": "Remove allowFontScaling={false} and allow text to scale with OS accessibility settings.",
+    },
 }
 
 SKIP_DIRS = {".git", "node_modules", "dist", "build", ".next", ".design", "__pycache__", ".venv", "venv"}
 IGNORE_FILES = {"kit-bundle.js"}
-SCAN_EXTS = {".tsx", ".jsx", ".ts", ".js", ".css", ".scss", ".html", ".astro", ".vue", ".svelte"}
+SCAN_EXTS = {".tsx", ".jsx", ".ts", ".js", ".css", ".scss", ".html", ".astro", ".vue", ".svelte", ".swift", ".dart", ".kt"}
 JS_AST_EXTS = {".tsx", ".jsx", ".ts", ".js"}
 EMOJI_RE = re.compile(r"[\U0001F300-\U0001FAFF]")
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -496,6 +520,11 @@ def scan_file(
             "ruleId": rule_id,
             "severity": sev,
             "detection": RULES[rule_id]["detection"],
+            "verificationScope": (
+                "static-ast"
+                if ast_file is not None and rule_id in {"A11Y-001", "A11Y-002", "A11Y-004", "A11Y-005", "A11Y-008", "SLOP-002"}
+                else ("heuristic-regex" if RULES[rule_id]["detection"] == "heuristic" else "static-regex")
+            ),
             "file": rel_path,
             "line": line,
             "column": col,
@@ -823,6 +852,39 @@ def scan_file(
         if ast_file.get("hasMultiStepHint") and ast_file.get("hasFormElement") and not ast_file.get("hasAutocompleteInput"):
             add("A11Y-008", 0, "Multi-step form lacks autoComplete attributes for redundant-entry prevention (WCAG 3.3.7).")
 
+    # 18. MOB-001..004: Mobile App Rules (React Native, SwiftUI, Flutter, Jetpack Compose)
+    if ext in {".tsx", ".jsx"}:
+        for m in re.finditer(r"<ScrollView\b[\s\S]{0,400}?\.map\s*\(", text):
+            add("MOB-001", m.start(), "React Native <ScrollView> with .map() detected; use <FlatList> or <FlashList> for virtualization.")
+        for m in re.finditer(r"keyExtractor\s*=\s*\{\s*\(\s*[^,)]+,\s*(index|idx|i)\s*\)\s*=>\s*(?:String\s*\(\s*)?\1\b", text):
+            add("MOB-001", m.start(), "FlatList keyExtractor uses array index; use a stable unique item ID instead.")
+        for m in re.finditer(r"<(?:TouchableOpacity|Pressable)\b([^>]*)>([\s\S]{0,240}?)</(?:TouchableOpacity|Pressable)>", text):
+            attrs, inner = m.group(1), m.group(2)
+            if ("<Icon" in inner or "<Svg" in inner) and "accessibilityLabel" not in attrs:
+                add("MOB-002", m.start(), "React Native icon-only TouchableOpacity/Pressable missing accessibilityLabel.")
+        for m in re.finditer(r"\ballowFontScaling\s*=\s*\{\s*false\s*\}", text):
+            add("MOB-004", m.start(), "allowFontScaling={false} disables OS Dynamic Type / font scaling.")
+    elif ext == ".swift":
+        for m in re.finditer(r"Button\s*(?:\([^)]*\))?\s*\{[\s\S]{0,240}?Image\s*\(\s*systemName:", text):
+            window = text[m.start():min(len(text), m.end() + 180)]
+            if ".accessibilityLabel" not in window:
+                add("MOB-002", m.start(), "SwiftUI icon Button missing .accessibilityLabel(...).")
+            fm = re.search(r"\.frame\s*\([^)]*(?:width|height)\s*:\s*(\d+)", window)
+            if fm and int(fm.group(1)) < 44:
+                add("MOB-003", m.start() + fm.start(), f"SwiftUI Button frame {fm.group(1)}pt is below 44pt minimum tap target.")
+    elif ext == ".dart":
+        for m in re.finditer(r"ListView\s*\([\s\S]{0,300}?\.map\s*\(", text):
+            add("MOB-001", m.start(), "Flutter ListView with .map() detected; use ListView.builder for lazy virtualization.")
+        for m in re.finditer(r"SizedBox\s*\(\s*(?:width|height)\s*:\s*(\d+)[^)]*child\s*:\s*(?:const\s+)?(?:IconButton|GestureDetector|InkWell)\b", text):
+            if int(m.group(1)) < 48:
+                add("MOB-003", m.start(), f"Flutter SizedBox {m.group(1)}dp wrapping interactive widget is below 48dp minimum.")
+    elif ext == ".kt":
+        for m in re.finditer(r"IconButton\s*\([^)]*\)\s*\{[\s\S]{0,240}?Icon\s*\([^)]*contentDescription\s*=\s*null", text):
+            add("MOB-002", m.start(), "Compose IconButton has Icon with contentDescription = null; provide a descriptive string.")
+        for m in re.finditer(r"IconButton\b[\s\S]{0,160}?\.size\s*\(\s*(\d+)\.dp\s*\)", text):
+            if int(m.group(1)) < 48:
+                add("MOB-003", m.start(), f"Compose IconButton size {m.group(1)}.dp is below 48dp minimum tap target.")
+
     return findings
 
 
@@ -845,6 +907,7 @@ def run_cross_file_checks(ast_data: dict | None, severities: dict, waivers: set)
                     "ruleId": "A11Y-007",
                     "severity": severities["A11Y-007"],
                     "detection": RULES["A11Y-007"]["detection"],
+                    "verificationScope": "static-ast",
                     "file": rel_path,
                     "line": 1,
                     "column": 1,
@@ -852,6 +915,25 @@ def run_cross_file_checks(ast_data: dict | None, severities: dict, waivers: set)
                     "remediation": RULES["A11Y-007"]["remediation"],
                 })
     return findings
+
+
+def detect_project_platforms(root: Path, files: list[Path]) -> list[str]:
+    """Detect mobile/app platforms from manifest files and scanned source extensions."""
+    platforms: list[str] = []
+    search_root = root if root.is_dir() else root.parent
+    if (search_root / "pubspec.yaml").exists() or any(f.suffix.lower() == ".dart" for f in files):
+        platforms.append("flutter")
+    if (search_root / "Package.swift").exists() or any(search_root.glob("*.xcodeproj")) or any(f.suffix.lower() == ".swift" for f in files):
+        platforms.append("swiftui")
+    if (search_root / "build.gradle").exists() or (search_root / "build.gradle.kts").exists() or any(f.suffix.lower() == ".kt" for f in files):
+        platforms.append("jetpack-compose")
+    pkg_json = load_json_safe(search_root / "package.json")
+    deps = {**pkg_json.get("dependencies", {}), **pkg_json.get("devDependencies", {})}
+    if "react-native" in deps or "expo" in deps:
+        platforms.append("react-native")
+    elif not platforms and any(f.suffix.lower() in {".tsx", ".jsx"} for f in files):
+        platforms.append("react-native-or-tsx")
+    return platforms or ["unknown"]
 
 
 def run_audit(targets: list[Path], strict: bool = False) -> tuple[dict, int]:
@@ -915,14 +997,23 @@ def run_audit(targets: list[Path], strict: bool = False) -> tuple[dict, int]:
     else:
         exit_code = 0
 
+    detected_platforms = detect_project_platforms(common_root, all_files)
+    scope_counts = {
+        "static-ast": sum(1 for r in results if r.get("verificationScope") == "static-ast"),
+        "static-regex": sum(1 for r in results if r.get("verificationScope") == "static-regex"),
+        "heuristic-regex": sum(1 for r in results if r.get("verificationScope") == "heuristic-regex"),
+    }
+
     payload = {
         "$schema": SCHEMA_URL,
         "version": VERSION,
         "timestamp": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "target": ", ".join(str(t.resolve()) for t in targets),
+        "detectedPlatforms": detected_platforms,
         "analyzerMode": "typescript-ast+multifile-css" if ast_data is not None else "regex-fallback+multifile-css",
         "rulesEnabled": len(RULES),
         "filesScanned": len(all_files),
+        "coverageSummary": scope_counts,
         "summary": {
             "blockers": blockers,
             "majors": majors,
@@ -945,9 +1036,10 @@ def format_human(payload: dict, use_color: bool = True) -> str:
     c_reset = "\033[0m" if use_color else ""
 
     s = payload["summary"]
+    platforms = ", ".join(payload.get("detectedPlatforms", []))
     lines = [
         f"{c_bold}{c_cyan}SlopGuard Static Audit Engine (v{VERSION} | {payload['analyzerMode']}){c_reset}",
-        f"Target: {payload['target']} ({payload['filesScanned']} files scanned | {payload['rulesEnabled']} rules)",
+        f"Target: {payload['target']} ({payload['filesScanned']} files | {payload['rulesEnabled']} rules | Platforms: {platforms})",
         "-" * 60,
     ]
     if not payload["results"]:
@@ -955,8 +1047,10 @@ def format_human(payload: dict, use_color: bool = True) -> str:
     else:
         for r in payload["results"]:
             sev = r["severity"].upper()
+            scope = r.get("verificationScope", r.get("detection", "static"))
             col = c_red if sev == "BLOCKER" else c_yellow
-            lines.append(f"{col}[{sev}] {r['ruleId']}{c_reset} {r['file']}:{r['line']}:{r['column']} — {r['message']}")
+            lines.append(f"{col}[{sev}] {r['ruleId']}{c_reset} ({scope}) {r['file']}:{r['line']}:{r['column']} — {r['message']}")
+            lines.append(f"  Fix: {r['remediation']}")
     lines.append("-" * 60)
     verdict_col = c_green if s["exitCode"] == 0 else (c_yellow if s["exitCode"] == 1 else c_red)
     lines.append(
@@ -975,7 +1069,13 @@ def main():
     parser.add_argument("--format", choices=["human", "json"], default="human", help="Output format")
     parser.add_argument("--no-color", action="store_true", help="Disable ANSI colors")
     parser.add_argument("--out", default=None, help="Write report output to file")
+    parser.add_argument("--list-rules", action="store_true", help="List all audit rules with severity and remediation")
     args = parser.parse_args()
+
+    if args.list_rules:
+        for rid, meta in RULES.items():
+            print(f"{rid:9s} [{meta['severity'].upper():7s}] ({meta['detection']}) {meta['title']} -> Fix: {meta['remediation']}")
+        sys.exit(0)
 
     fmt = "json" if args.ci else args.format
     use_color = False if (args.ci or args.no_color or not sys.stdout.isatty()) else True

@@ -1,0 +1,118 @@
+{
+  "version": "1.0.0",
+  "total_screens": 8,
+  "screens": [
+    {
+      "screen_id": "onboarding",
+      "name": "Onboarding & Value Framing",
+      "description": "Concise 2-4 step first-run flow introducing core value before requesting permissions or sign-up.",
+      "required_states": ["default", "skipped", "completed"],
+      "components": ["PagerCarousel", "PageIndicator", "PrimaryButton", "SkipAction"],
+      "platform_notes": {
+        "swiftui": "TabView(.page) with explicit Skip button and safe-area bottom CTA",
+        "jetpack_compose": "HorizontalPager withPagerState and WindowInsets.navigationBarsPadding()",
+        "react_native": "FlatList pagingEnabled with accessible page announcement",
+        "flutter": "PageView.builder with SafeArea bottom bar"
+      },
+      "accessibility": "Announce step count (e.g. Step 1 of 3); provide non-swipe Next/Skip buttons."
+    },
+    {
+      "screen_id": "auth_biometric",
+      "name": "Authentication & Biometric Gate",
+      "description": "Sign-in / sign-up with OS autofill, passkey/biometric prompt, and PIN/password fallback.",
+      "required_states": ["default", "loading", "biometric_prompt", "error", "locked_out"],
+      "components": ["KeyboardAvoidingForm", "TextField", "PasswordField", "PrimaryButton", "BiometricTrigger"],
+      "platform_notes": {
+        "swiftui": "textContentType(.emailAddress / .password) + LocalAuthentication fallback",
+        "jetpack_compose": "imePadding() + Autofill / BiometricPrompt with negative button",
+        "react_native": "KeyboardAvoidingView + textContentType + expo-local-authentication",
+        "flutter": "AutofillGroup + local_auth with PIN fallback"
+      },
+      "accessibility": "Inline error text linked to field; never rely on color alone."
+    },
+    {
+      "screen_id": "home_feed",
+      "name": "Home / Virtualized Feed",
+      "description": "Primary thumb-zone tab destination with pull-to-refresh, sticky headers, and empty/error states.",
+      "required_states": ["loading_skeleton", "populated", "empty", "error_retry", "offline_banner"],
+      "components": ["TopAppBar", "VirtualizedList", "SkeletonRow", "EmptyState", "BottomTabBar"],
+      "platform_notes": {
+        "swiftui": "NavigationStack + List/LazyVStack + .refreshable",
+        "jetpack_compose": "Scaffold + PullToRefreshBox + LazyColumn(key = { it.id })",
+        "react_native": "FlatList/FlashList with keyExtractor={item => item.id} + RefreshControl",
+        "flutter": "CustomScrollView + SliverList.builder + RefreshIndicator"
+      },
+      "accessibility": "Merge row semantics so VoiceOver/TalkBack reads each card as one stop."
+    },
+    {
+      "screen_id": "detail_sheet",
+      "name": "Detail View & Modal Sheet",
+      "description": "Focused item inspection or quick-action bottom sheet with drag handle and explicit dismiss.",
+      "required_states": ["half_detent", "full_detent", "loading", "error"],
+      "components": ["BottomSheet", "DragHandle", "CloseButton", "StickyBottomCTA"],
+      "platform_notes": {
+        "swiftui": ".sheet with .presentationDetents([.medium, .large])",
+        "jetpack_compose": "ModalBottomSheet with rememberModalBottomSheetState()",
+        "react_native": "BottomSheet modal with SafeAreaView bottom padding",
+        "flutter": "showModalBottomSheet(isScrollControlled: true)"
+      },
+      "accessibility": "Trap/return focus to trigger; provide visible Close button alongside swipe-to-dismiss."
+    },
+    {
+      "screen_id": "search_filter",
+      "name": "Search & Filter",
+      "description": "Instant/debounced search with scope chips, recent queries, and zero-results recovery.",
+      "required_states": ["idle_recents", "typing", "results", "no_results"],
+      "components": ["SearchBar", "FilterChipRow", "VirtualizedList", "EmptyState"],
+      "platform_notes": {
+        "swiftui": ".searchable(text: $query) with scope picker",
+        "jetpack_compose": "DockedSearchBar / SearchBar with FilterChip horizontal LazyRow",
+        "react_native": "TextInput returnKeyType='search' + keyboardDismissMode='on-drag'",
+        "flutter": "SearchAnchor / SearchBar with FilterChip"
+      },
+      "accessibility": "Announce result count via live region / accessibilityAnnouncement."
+    },
+    {
+      "screen_id": "paywall_subscription",
+      "name": "Paywall & Subscription",
+      "description": "Transparent plan comparison with trial terms, renewal disclosure, and Restore Purchases.",
+      "required_states": ["default", "purchasing", "restoring", "success", "error"],
+      "components": ["CloseButton", "TierSelector", "PrimaryButton", "RestorePurchasesLink", "LegalTermsFooter"],
+      "platform_notes": {
+        "swiftui": "SubscriptionStoreView or StoreKit 2 + Restore Purchases button",
+        "jetpack_compose": "Google Play Billing flow + clear auto-renewal disclosure",
+        "react_native": "Safe-area sticky CTA + Restore Purchases + legal links",
+        "flutter": "in_app_purchase flow + explicit Restore button"
+      },
+      "accessibility": "Selected plan must expose selected state; close button >= 44pt/48dp."
+    },
+    {
+      "screen_id": "settings_account",
+      "name": "Settings, Permissions & Account",
+      "description": "Grouped preferences, notification/permission toggles, theme switch, and in-app account deletion.",
+      "required_states": ["default", "confirm_signout", "confirm_delete_account"],
+      "components": ["GroupedList", "ToggleRow", "NavigationRow", "DestructiveConfirmationDialog"],
+      "platform_notes": {
+        "swiftui": "Form / List(.insetGrouped) + ConfirmationDialog for destructive actions",
+        "jetpack_compose": "LazyColumn grouped Surface cards + AlertDialog for delete confirmation",
+        "react_native": "SectionList + Switch + Alert confirmation",
+        "flutter": "ListView grouped ListTile + SwitchListTile + showDialog"
+      },
+      "accessibility": "Group toggle label + switch into a single accessible row."
+    },
+    {
+      "screen_id": "form_checkout",
+      "name": "Multi-Step Form & Checkout",
+      "description": "Keyboard-safe step form with draft persistence, inline validation, and confirmation.",
+      "required_states": ["editing", "validating", "submitting", "success", "error"],
+      "components": ["StepProgress", "KeyboardAvoidingForm", "TextField", "StickyBottomCTA", "SnackbarUndo"],
+      "platform_notes": {
+        "swiftui": "Form + FocusState next-field chaining",
+        "jetpack_compose": "rememberSaveable + ImeAction.Next + BackHandler on unsaved changes",
+        "react_native": "KeyboardAwareScrollView + returnKeyType='next' + draft persistence",
+        "flutter": "Form + FocusNode chaining + PopScope(canPop: !isDirty)"
+      },
+      "accessibility": "Move focus to first invalid field on submit error."
+    }
+  ]
+}
