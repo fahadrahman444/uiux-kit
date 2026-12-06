@@ -47,18 +47,18 @@ Rules progress through **five** standardized stages:
 4. `deprecated` — Scheduled for retirement (minimum 180-day grace window; aliased in `rule-aliases.json`).
 5. `retired` — Removed from active audit runs.
 
-### 1.4 What Changed in v1.6.1 (Changelog Summary)
-* **Rebrand & Trademark De-risking:** Standardized CLI binary name on `slopguard` (npm package: `@slopguard/uiux`). `gemini-uiux` maintained only as a legacy shell alias until v2.0.0.
+### 1.4 Current Architecture Notes (`v1.6.1 → v1.7`)
+* **Direct Audit Engine Execution:** Removed the shell CLI (`bin/slopguard` / `bin/gemini-uiux`) and installers; [scripts/audit_engine.py](../scripts/audit_engine.py) and [scripts/ast_analyzer.mjs](../scripts/ast_analyzer.mjs) run directly.
+* **Consolidated Layout:** Playbooks and reports live in [docs/](.), semantic tokens and templates live in [design/](../design), and mobile platform rules (`ios-hig.md`, `android-m3.md`) and `jetpack-compose.csv` are included.
 * **Encoding Normalization:** Normalized entire specification to strict UTF-8 with zero mojibake corruption.
 * **Severity Override Guard:** Corrected mathematical formula to prevent accidental downgrades of `blocker` rules via local config.
 * **Catalog Traceability:** Aligned rule axes, merged `SLOP-007` to canonical `PERF-001`, and reclassified `A11Y-007` and `SLOP-004` detection mechanisms.
-* **CLI Command Restoration:** Restored `slopguard version` to command surface.
 
 ---
 
 ## 2. Complete Inventories & System Catalogs
 
-### 2.1 The 7 Immutable Law Sets
+### 2.1 The 9 Immutable Law Sets
 Located in `rules/`:
 
 | Law Set File | Domain | Core Mandate & Technical Enforcement |
@@ -70,6 +70,8 @@ Located in `rules/`:
 | `accessibility-wcag.md` | Inclusive Engineering | Enforces WCAG 2.2 AA (and targeted AAA) compliance, dual-ring focus, screen reader trees, and reflow. |
 | `mobile-ergonomics.md` | Touch & Viewport | Dictates 44×44px preferred tap footprints (never < 24px), 100dvh dynamics, and thumb zones. |
 | `motion-physics.md` | Compositor Performance | Mandates 60fps animations restricted to `transform` and `opacity`; enforces `prefers-reduced-motion`. |
+| `ios-hig.md` | Apple iOS HIG | Enforces iOS Human Interface Guidelines: 44×44pt targets, Dynamic Type, Safe Area, and native sheets/navigation. |
+| `android-m3.md` | Android Material 3 | Enforces Material Design 3: 48×48dp touch targets, edge-to-edge insets, tonal elevation, and font scaling. |
 
 ---
 
@@ -114,49 +116,7 @@ Located in `skills/`:
 
 ---
 
-### 2.4 Production Component Blueprints & API Contracts
-
-```typescript
-// Component Blueprint Contract: PatternSplitHero.tsx (components/patterns/types.ts)
-export interface HeroStat {
-  value: string;
-  label: string;
-  sublabel?: string;
-}
-
-export interface PatternSplitHeroProps {
-  id?: string;
-  badge?: string;
-  title: React.ReactNode;
-  subhead: string;
-  primaryCta: {
-    label: string;
-    href?: string;
-    onClick?: () => void;
-    variant?: 'primary' | 'secondary' | 'outline';
-  };
-  secondaryCta?: {
-    label: string;
-    href?: string;
-    onClick?: () => void;
-    variant?: 'primary' | 'secondary' | 'outline';
-  };
-  proofCard: {
-    title?: string;
-    liveStatus?: string;
-    stats: HeroStat[];
-    techChips?: string[];
-    footnote?: string;
-  };
-  trustBadges?: Array<{
-    icon?: React.ComponentType<{ className?: string }>;
-    text: string;
-  }>;
-  mediaSlot?: React.ReactNode;
-}
-```
-
-#### Mandatory 14-State Component Quality Matrix
+### 2.4 Mandatory 14-State Component Quality Matrix
 Every interactive component must implement and visually verify 14 discrete states:
 1. `default` — Base resting state.
 2. `hover` — Cursor hover with hardware-accelerated transition.
@@ -542,9 +502,7 @@ During pilot deployment, track velocity and quality against these 5 benchmark me
 
 ---
 
-## 10. Zero-Backend Static Discovery Studio & CI/CD (`docs/`)
+## 10. CI/CD Verification Gate (`.github/workflows/ci.yml`)
 
-To bridge client discovery directly into this engineering contract without requiring a backend service:
-* **Static Discovery Workbench (`docs/`):** Deployed automatically to GitHub Pages via [`.github/workflows/pages.yml`](.github/workflows/pages.yml) (and runnable offline via `file://`), pairing a plain-language 5-step dual-layer intake with a real-time WCAG token & specimen inspector and Layer 2 archetype overrides.
-* **Multi-Page & View Transitions Flow:** Compiles either focused single routes or multi-page sitemaps across all 9 canonical page templates while wrapping step and output-panel navigation in progressive `document.startViewTransition` helpers guarded by `@media (prefers-reduced-motion: reduce)`.
-* **Unified Verification Gate (`npm test`):** Runs `typecheck`, `audit:system`, `audit:static` (scanning `components/`, `apps/demo/src/`, and `docs/`), `eval:golden`, `test:unit`, `test:e2e`, and `test:studio`.
+* **Rule & Script Verification:** CI runs `python3 scripts/audit_engine.py --list-rules` to validate the static/heuristic audit engine.
+* **Unified Verification Gate (`npm test`):** Runs `audit:system` (`skills/ui-ux-pro-max/scripts/system_audit.py`), `eval:golden` (`skills/ui-ux-pro-max/scripts/eval_golden_set.py`), and `test:unit` (`tests/test_kit.py`).

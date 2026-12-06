@@ -27,13 +27,13 @@ The kit enforces **WCAG 2.2 AA accessibility**, **mobile ergonomics (`>= 44px`/`
 ## Key Capabilities
 
 ### 1. Design Intelligence Engine & Databases (`skills/ui-ux-pro-max/` & `databases/`)
-* **3 Mobile App Stack Guides:** `react-native`, `flutter`, `swiftui`.
+* **4 Mobile App Stack Guides:** `react-native`, `flutter`, `swiftui`, `jetpack-compose`.
 * **98 WCAG AA/AAA Palettes (588 Hex Tokens)** with zero deprecated `Neumorphism` recommendations (`98` normalized products, `102` reasoning rules, `106` UX guidelines).
 * **58 Typography Pairings**, **43 Sections & 188 Reachable Archetypes**, and **13 Page/Screen Templates**.
 * **Standalone Kinetic Emerald Database (`databases/polygon-uiux-db/`):** Relational SQLite (`polygon_uiux.db`), SQL dump, tokens, button patterns, motion specs, and remediation rules.
 
 ### 2. Theory, Rules & Autonomous Skills (`rules/` & `skills/`)
-* **7 Core Rule Sets:** Visual identity, design philosophies, cognitive UX laws, enterprise design systems, WCAG accessibility, mobile ergonomics, and motion physics.
+* **9 Core Rule Sets:** Visual identity, design philosophies, cognitive UX laws, enterprise design systems, WCAG accessibility, mobile ergonomics, motion physics, iOS HIG, and Android Material 3.
 * **14 Autonomous Skills:** `a11y-auditing`, `anti-slop-design`, `anti-ui-slop`, `design-tokens`, `micro-interactions`, `responsive-layouts`, `text-density-reduction`, `timeless-patterns`, `ui-ux-pro-max`, `unslop`, `unslop-commit`, `unslop-engine`, `unslop-review`, and `ux-patterns-guide`.
 
 ### 3. Static AST Auditor (`scripts/`)
