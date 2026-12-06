@@ -1,9 +1,10 @@
 # SlopGuard UI/UX Kit: Hardened Production Engineering Workflow & Operating Model
 
 > **Specification Version:** `v1.6.1`  
-> **Tooling Compatibility:** Audit Engine `scripts/audit_engine.py` | Token Schema `tokens@1` | Rules Schema `rules@1`  
-> **Package License:** `MIT` (Core software & CLI) | Creative methodology text assets under `CC-BY-4.0` (See `NOTICE` file)  
-> **Operational Posture:** Automated static and runtime-playwright verification coupled with mandatory human and assistive technology (AT) evaluation. Replaces subjective assertions with mathematically scored rubrics, single-source-of-truth rule IDs, CI exit codes, and an audited waiver governance process.
+> **Tooling Compatibility:** Audit Engine `scripts/audit_engine.py` (`v1.6.1`) | Token Schema `tokens@1` | Rules Schema `rules@1`  
+> **Package License:** `MIT` (Core software) | Creative methodology text assets under `CC-BY-4.0` (See `NOTICE` file)  
+> **Operational Posture:** Automated static and runtime verification coupled with mandatory human and assistive technology (AT) evaluation. Replaces subjective assertions with structured rubrics, single-source-of-truth rule IDs, CI exit codes, and an audited waiver governance process.
+> **Trademark Notice:** Third-party product and design-system names (e.g., GOV.UK, IBM Carbon, GitHub Primer, Material 3, Fluent 2, Stripe, Slack, Linear, Vercel, Figma, Gumroad, Cloudflare Turnstile) are trademarks of their respective owners and are cited solely for reference.
 
 ---
 
@@ -39,15 +40,17 @@ No rule is absolute without an escape valve for valid domain exceptions (e.g., i
      * `minor` (Requires Peer Reviewer sign-off)
   3. **Time-Boxing:** Waivers expire after **90 days** and must be re-evaluated or permanently resolved.
 
-### 1.3 Rule Lifecycle Policy
-Rules progress through **five** standardized stages:
-1. `proposed` — RFC under review by Design System Board.
-2. `experimental` — Emits non-blocking CI warnings (`Exit 1`).
-3. `stable` — Enforced as blocking criteria (`Exit 2`).
-4. `deprecated` — Scheduled for retirement (minimum 180-day grace window; aliased in `rule-aliases.json`).
-5. `retired` — Removed from active audit runs.
+### 1.3 Rule Lifecycle, Severity & CI Behavior
+Rules separate **three independent dimensions**:
+1. **Maturity:** `proposed` (RFC) → `experimental` (trial) → `stable` (enforced) → `deprecated` (180-day grace window; aliased in `rule-aliases.json`) → `retired`.
+2. **Severity:** `blocker` | `major` | `minor`.
+3. **CI Behavior (derived from maturity + severity + `.designrc.json`):**
+   * `experimental` rules (including experimental blockers) emit non-blocking warnings (**Exit 1**).
+   * `stable` + `blocker` rules force build failure (**Exit 2**) and cannot be downgraded via `.designrc.json`.
+   * `stable` + `major` rules emit **Exit 1** (or **Exit 2** when `--strict` is set, `score < 85`, or evidence is missing/unreviewed).
+   * `stable` + `minor` rules warn (**Exit 0** unless `--strict` is set or cumulative deductions push `score < 85`).
 
-### 1.4 Current Architecture Notes (`v1.6.1 → v1.7`)
+### 1.4 Architecture & Spec Updates (`v1.6.1`)
 * **Direct Audit Engine Execution:** Removed the shell CLI (`bin/slopguard` / `bin/gemini-uiux`) and installers; [scripts/audit_engine.py](../scripts/audit_engine.py) and [scripts/ast_analyzer.mjs](../scripts/ast_analyzer.mjs) run directly.
 * **Consolidated Layout:** Playbooks and reports live in [docs/](.), semantic tokens and templates live in [design/](../design), and mobile platform rules (`ios-hig.md`, `android-m3.md`) and `jetpack-compose.csv` are included.
 * **Encoding Normalization:** Normalized entire specification to strict UTF-8 with zero mojibake corruption.
@@ -97,7 +100,7 @@ Located in `skills/`:
 
 ---
 
-### 2.3 The 12 Timeless Design Approaches Catalog
+### 2.3 The 12 Design Approaches Catalog (11 Active, 1 Deprecated)
 
 | # | Philosophy | Core Principles | Best Used For | High-Risk Misapplications |
 |---|---|---|---|---|
@@ -111,13 +114,13 @@ Located in `skills/`:
 | **8** | **Glassmorphism** | Frosted glass (`backdrop-filter`), multi-depth translucent planes| Spatial computing (visionOS), media players | High-data dashboards (compositor tax) |
 | **9** | **Neo-Swiss** | Swiss grids + monospace technical specs, dark/light contrast | AI tools, developer infra (Linear, Vercel) | Mass-market consumer e-commerce |
 | **10** | **Luxury / High-End** | Cinematic aspect ratios, black/off-white, generous tracking | High fashion, private banking, luxury real estate| Fast utility tools, high-density forms |
-| **11** | **Neumorphism** *(Deprecated)* | Soft paired light/dark drop shadows extruded from background | **Conditional Waiver Only** (Inherently fails WCAG)| **Prohibited on web / general software** |
+| **11** | **Neumorphism** *(Deprecated)* | Soft paired light/dark drop shadows extruded from background | Non-web / specialized hardware-simulation only (requires waiver) | **Prohibited on web and general software** |
 | **12** | **Motion-Driven** | Scroll-driven kinetic type, WebGL 3D canvases, fluid shaders | Awwwards portfolios, cinematic unveils | Mobile-first utility, low-bandwidth users |
 
 ---
 
-### 2.4 Mandatory 14-State Component Quality Matrix
-Every interactive component must implement and visually verify 14 discrete states:
+### 2.4 Mandatory 14-Check Component Quality Matrix (13 States + RTL Mode)
+Every interactive component must implement and visually verify 13 discrete states plus RTL direction/locale mode:
 1. `default` — Base resting state.
 2. `hover` — Cursor hover with hardware-accelerated transition.
 3. `focus-visible` — Dual-ring keyboard indicator.
@@ -131,7 +134,7 @@ Every interactive component must implement and visually verify 14 discrete state
 11. `partial-loading` — Skeleton placeholders preserving layout dimensions.
 12. `permission-denied` — Explanatory state with upgrade/authorization prompt.
 13. `long-content / overflow` — Truncation with tooltip or wrapping without container clipping.
-14. `RTL (Right-to-Left)` — Directional mirroring using CSS Logical Properties (`margin-inline`, `padding-inline`, `inset-inline-start`).
+14. `RTL (Right-to-Left) direction/locale mode` — Directional mirroring using CSS Logical Properties (`margin-inline`, `padding-inline`, `inset-inline-start`).
 
 ---
 
@@ -144,7 +147,9 @@ The 7 core axes of anti-slop design map in canonical sequence to testable rules:
 ```
 score = max(0, 100 - (blockers * 100) - (majors * 5) - (minors * 1))
 ```
-* **Gate Pass Condition:** `blockers === 0 && score >= 85`. Any single blocker results in an immediate score of `0` and build failure (`Exit 2`).
+* **Clean Pass (Exit 0):** `blockers === 0 && majors === 0` (minors allowed when `score >= 85`).
+* **Advisory Pass (Exit 1):** `blockers === 0 && majors > 0 && score >= 85` (or `--strict` promotes to Exit 2).
+* **Build Failure (Exit 2):** `blockers > 0 || score < 85`, or any unreviewed/unwaived `major` blocking release. Any single blocker results in an immediate score of `0` and build failure (`Exit 2`).
 
 ### 3.2 Anti-Slop Rules Aligned by Axis Order
 
@@ -156,7 +161,17 @@ score = max(0, 100 - (blockers * 100) - (majors * 5) - (minors * 1))
 | **SLOP-005** | 4. Spatial Rhythm| Cookie-Cutter Identical Grids (3 glowing identical cards) | Major | `heuristic` | True parity matrices (e.g. pricing tiers). Otherwise use bento. |
 | **SLOP-002** | 5. Iconography | Raw Emojis as UI Icons (🚀, 🔥, 💡 in buttons/cards) | Blocker | `static` | None. Replace with single-stroke SVG vector icons. |
 | **SLOP-003** | 6. Integrity | Vanity Fabricated Stats ("+99.9% Faster" with no telemetry) | Major | `heuristic` | Verified third-party audits or remove the card entirely. |
-| **PERF-001** | 7. Motion | Unbounded Compositor Tax (`backdrop-filter` on scrolling tree)| Blocker | `static` | Static overlays only. *(SLOP-007 is a deprecated alias)*. |
+| **PERF-001** | 7. Motion | Unbounded Compositor/Paint Tax (`backdrop-filter` with animated opacity or `onMouseMove` state thrash) | Blocker | `static` | Static overlays only. *(SLOP-007 is a deprecated alias)*. |
+
+### 3.3 Heuristic & Manual-Review Governance
+Heuristic rules (`SLOP-003`, `SLOP-005`, `SLOP-006`) and manual-review rules (`A11Y-007`, `A11Y-008`) follow an explicit review rubric rather than pure AST matching:
+* **Scoring Impact:** Unwaived heuristic findings count toward the score (`-5` per major, `-1` per minor).
+* **Decision Rubrics & Required Evidence:**
+  * `SLOP-003` (Vanity Metrics): Passes only with a visible source footnote, `sourceNote`, or `dateRange` tied to verifiable telemetry; false positives on unit labels or pricing figures are cleared via footnote or `.design/audit-baseline.json`.
+  * `SLOP-005` (Identical 3-Card Grid): Passes for pricing/plan comparison matrices or asymmetric bento layouts; generic 3-column feature marketing grids require restructuring or a 90-day waiver.
+  * `SLOP-006` (Headline Accent): Passes for proper nouns/brand marks; decorative single-word italics/gradients in `<h1>`–`<h3>` fail.
+  * `A11Y-007` & `A11Y-008` (Manual-Review Majors): Checked at PR review / pre-release by a Peer Reviewer or Staff Accessibility Engineer with screenshot/route-table evidence. Missing evidence blocks release (**Exit 2**).
+* **Waivers:** All heuristic/manual waivers require justification, evidence, and 90-day expiration in `.design/audit-baseline.json` (Peer Reviewer for `minor`, System Lead for `major`).
 
 ---
 
@@ -168,13 +183,13 @@ score = max(0, 100 - (blockers * 100) - (majors * 5) - (minors * 1))
 ### 4.1 Target Size: WCAG Standard vs. Mobile Platform Convention
 * **WCAG 2.2 AA Minimum (SC 2.5.8 - Target Size Minimum):** Interactive targets must be at least **24×24 CSS px**, or provide sufficient adjacent spacing so a 24px diameter circle centered on the target does not intersect another target.
 * **Mobile Platform Convention (Platform/AAA Standard):** Primary mobile actions target **44×44px** to fit the human thumb pad.
-* *Enforcement:* Sub-24px = CI **Blocker** (`A11Y-001`); 24–43px = **Warning**; ≥ 44px = **Pass**.
+* *Enforcement:* Sub-24px **without** verified WCAG 2.5.8 adjacent-spacing clearance = CI **Blocker** (`A11Y-001`); sub-24px **with** verified spacing exception = **Pass / Warning** (requires layout/manual verification if static analysis cannot compute sibling spacing); 24–43px = **Warning**; ≥ 44px = **Pass**.
 
 ### 4.2 Contrast Ratios (WCAG 1.4.3 / 1.4.11)
 * **Normal Body Text:** Minimum **4.5:1** against adjacent background.
 * **Large Text (≥ 24px or ≥ 18.5px bold):** Minimum **3:1**.
 * **UI Controls & Meaningful Borders:** Minimum **3:1**.
-* *Note on ≥ 14:1:* High contrast ratios are brand design decisions, **not** accessibility criteria. Muted text must still meet 4.5:1 (e.g., `#525866` on `#FAF9F6` = 5.6:1).
+* *Note on ≥ 14:1:* High contrast ratios are brand design decisions, **not** accessibility criteria. Muted text must still meet 4.5:1 (e.g., `#525866` on `#FAF9F6` = `6.77:1`).
 
 ### 4.3 High Contrast & Windows Forced Colors Mode
 `box-shadow` is completely discarded in Windows Forced Colors Mode. Focus systems must use genuine CSS `outline` with explicit forced-colors fallbacks:
@@ -202,7 +217,8 @@ score = max(0, 100 - (blockers * 100) - (majors * 5) - (minors * 1))
 }
 ```
 
-### 4.4 WCAG 2.2 AA Comprehensive Criterion Coverage Matrix
+### 4.4 Targeted WCAG 2.2 Criterion Coverage Matrix (Level A & AA)
+> This matrix tracks targeted operational criteria in the workflow. Core WCAG 2.2 A/AA requirements not listed below (e.g., `1.3.1` Info and Relationships, `1.4.1` Use of Color, `1.4.11` Non-text Contrast, `2.1.1` Keyboard, `2.4.7` Focus Visible) remain mandatory and are verified via Axe/Playwright and Section 4.5 AT walkthroughs.
 
 | WCAG SC | Criterion Name | Level | Test Method | Failure Remediation & Verification Rules |
 |---|---|---|---|---|
@@ -212,10 +228,10 @@ score = max(0, 100 - (blockers * 100) - (majors * 5) - (minors * 1))
 | **1.4.13**| Content on Hover/Focus | AA | Playwright Interaction | Tooltips/popovers must be dismissible without moving pointer, hoverable, and persistent. |
 | **2.4.11**| Focus Not Obscured | AA | Playwright (`elementFromPoint`) | Sticky bottom bars must never cover the actively focused control (`scroll-margin` required). |
 | **2.5.7** | Dragging Movements | AA | Manual Walkthrough | Provide single-pointer tap controls alongside drag gestures. |
-| **2.5.8** | Target Size (Minimum) | AA | Automated (`A11Y-001`)| Ensure hit area bounding box ≥ 24×24px. |
-| **3.2.6** | Consistent Help | AA | Manual Site Audit | Help/support links and chat triggers appear in identical relative order across pages. |
+| **2.5.8** | Target Size (Minimum) | AA | Automated (`A11Y-001`) + Spacing Check | Ensure hit area bounding box ≥ 24×24px (or verified WCAG 2.5.8 spacing exception). |
+| **3.2.6** | Consistent Help | **A** | Manual Site Audit | Help/support links and chat triggers appear in identical relative order across pages. |
 | **3.3.4** | Error Prevention (Legal/Data)| AA | Manual Checkout Audit | Confirmation screen with editable review before irreversible submission. |
-| **3.3.7** | Redundant Entry | AA | Manual Form Audit | Multi-step forms must auto-populate previously entered addresses or provide 1-click select. |
+| **3.3.7** | Redundant Entry | **A** | Manual Form Audit | Multi-step forms must auto-populate previously entered addresses or provide 1-click select. |
 | **3.3.8** | Accessible Authentication | AA | Manual Auth Audit | Support 1-click password managers, passkeys, or magic links. Zero transcription puzzles. |
 | *Note* | *4.1.1 Parsing* | — | *Deprecated in 2.2* | HTML validity still enforced via linters for general cleanliness. |
 
@@ -233,23 +249,23 @@ Before signing off on Gate 5, the reviewer executes this standardized script:
 
 ---
 
-## 5. Single-Source-of-Truth Rule Catalog & CLI Operational Contract
+## 5. Single-Source-of-Truth Rule Catalog & Audit Engine Contract
 
 ### 5.1 Single-Source-of-Truth Rule Catalog with Detection Method
 
 | Rule ID | Severity | Detection | Rule Title & Mandate |
 |---|---|---|---|
-| **A11Y-001** | Blocker | `static` | Target size strictly < 24×24px (WCAG 2.5.8). |
+| **A11Y-001** | Blocker | `static` (+ spacing review) | Target size < 24×24px without WCAG 2.5.8 adjacent-spacing exception (static flags sub-24px dimensions; spacing exception requires layout/manual verification). |
 | **A11Y-002** | Blocker | `static` | Missing accessible name / `aria-label` on interactive element. |
 | **A11Y-003** | Blocker | `static` | Insufficient text contrast ratio against computed surface token. |
 | **A11Y-004** | Major | `static` | Missing `@media (prefers-reduced-motion)` overrides. |
 | **A11Y-005** | Blocker | `runtime-playwright`| Sticky container obscuring focused element (WCAG 2.4.11). |
 | **A11Y-006** | Major | `static` | Missing high-contrast outline fallback for forced-colors. |
-| **A11Y-007** | Major | `manual-review` | Inconsistent help link positioning across routes (WCAG 3.2.6). |
-| **A11Y-008** | Major | `manual-review` | Redundant data entry without pre-fill in multi-step form (WCAG 3.3.7). |
+| **A11Y-007** | Major | `manual-review` | Inconsistent help link positioning across routes (WCAG 3.2.6; signed off by Staff A11y Engineer before release). |
+| **A11Y-008** | Major | `manual-review` | Redundant data entry without pre-fill in multi-step form (WCAG 3.3.7; signed off by Peer/A11y Reviewer before release). |
 | **TOKEN-001** | Major | `static` | Hardcoded hex/rgb color bypassing design tokens. |
 | **TOKEN-002** | Minor | `static` | Non-standard spacing value outside 4px/8px scale. |
-| **PERF-001** | Blocker | `static` | Uncontained `backdrop-filter` causing layout thrash *(canonical ID for SLOP-007)*. |
+| **PERF-001** | Blocker | `static` | Uncontained `backdrop-filter` with animated opacity or `onMouseMove` state thrash causing paint/compositor cost *(canonical ID for SLOP-007)*. |
 | **PERF-002** | Major | `static` | Raw third-party iframe embed without click-to-load facade. |
 | **PERF-003** | Major | `static` | Image missing explicit width/height/aspect-ratio reservation. |
 | **SLOP-001** | Blocker | `static` | Banned AI radial gradient background detected. |
@@ -262,9 +278,9 @@ Before signing off on Gate 5, the reviewer executes this standardized script:
 ---
 
 ### 5.2 JSON Output Schema & Exit Code Precedence
-* **Exit 0**: Clean pass (0 blockers, 0 majors, minors allowed).
-* **Exit 1**: Quality Warnings present (`score >= 85`, advisory).
-* **Exit 2**: Quality Blockers present (`blockers > 0 || score < 85`, terminates CI check). If `--strict` is passed, Exit 1 is promoted to Exit 2.
+* **Exit 0**: Clean pass (`0` blockers, `0` majors; minors allowed when `score >= 85`).
+* **Exit 1**: Advisory warnings (`0` blockers, `majors > 0` with `score >= 85`, or `experimental` rules).
+* **Exit 2**: Build failure (`blockers > 0`, `score < 85`, or unreviewed/unwaived `major` blocking release). If `--strict` is passed, Exit 1 is promoted to Exit 2.
 
 ```json
 {
@@ -348,14 +364,16 @@ Before signing off on Gate 5, the reviewer executes this standardized script:
   * `--strict`: Promotes Exit 1 (warnings) to Exit 2 (build failure).
   * `--ci`: Outputs CI-friendly JSON and exit codes.
   * `--out <file>`: Writes audit report to disk.
-* **Offline-First Guarantee:** **100% Offline-First.** Zero outbound telemetry calls. No remote phone-home.
-* **Severity-Override Logic in `.designrc.json`:**
+* **Audit Engine Offline-First Guarantee:** **100% Offline-First.** [scripts/audit_engine.py](../scripts/audit_engine.py) makes zero outbound telemetry calls and no remote phone-home. *(This applies to the audit engine itself, not deployed product runtime analytics in Section 7.2.)*
+* **Severity-Override Mapping & Logic in `.designrc.json`:**
+  * Config values map to system severities as: `"error"` → `major` (unless rule default is already `blocker`), `"warn"` → `minor`, `"off"` → disabled.
+  * **Accessibility Protection:** `blocker` rules (including `A11Y-001`, `A11Y-002`, `A11Y-003`, `A11Y-005`) **cannot** be turned `"off"` or downgraded in `.designrc.json`; any exception requires a time-boxed `.design/audit-baseline.json` waiver with Staff A11y / System Lead sign-off.
   ```text
   effectiveSeverity =
     if ruleDefault is "blocker":
-      "blocker" (downgrade attempts logged as rejected; requires .design/audit-baseline.json)
+      "blocker" (downgrade/"off" attempts logged as rejected; requires .design/audit-baseline.json)
     else if configOverride is defined:
-      configOverride (valid: "error", "warn", "off")
+      map({"error": "major", "warn": "minor", "off": "off"}[configOverride])
     else:
       ruleDefault
   ```
@@ -402,6 +420,12 @@ Performance targets are separated into **Production SLAs (Hard Commitments)** an
 
 ### 6.2 Hardened Content Security Policy (CSP) Templates
 
+> **Environment & Inline Style Notes:**
+> * `connect-src 'self'` permits same-origin API and first-party telemetry endpoints; add explicit origins (e.g., `https://telemetry.yourdomain.example`) if telemetry is hosted on a separate subdomain.
+> * **Optional Cloudflare Turnstile (Section 6.3):** When Turnstile is enabled, add `https://challenges.cloudflare.com` to `script-src`, `frame-src`, and `connect-src`.
+> * **Inline `style` Attributes:** `style-src 'nonce-{RANDOM}'` authorizes `<style nonce="...">` tags but **blocks inline `style="..."` attributes**. Prefer CSS classes/tokens; if a UI library requires inline style attributes, add `style-src-attr 'unsafe-inline'` (or use the Compat template with a waiver).
+> * **Validation:** Verify deployed headers in CI via `curl -sI <preview-url> | grep -i content-security-policy` or Playwright response header assertions.
+
 #### Strict Template (Production Recommended)
 ```http
 Reporting-Endpoints: csp-endpoint="/api/csp-report"
@@ -411,6 +435,7 @@ Content-Security-Policy:
   style-src 'self' 'nonce-{RANDOM}';
   img-src 'self' data: https:;
   font-src 'self';
+  connect-src 'self';
   frame-src 'self' https://cal.com https://www.youtube-nocookie.com;
   object-src 'none';
   base-uri 'self';
@@ -431,6 +456,7 @@ Content-Security-Policy:
   style-src 'self' 'unsafe-inline';
   img-src 'self' data: https:;
   font-src 'self';
+  connect-src 'self';
   frame-src 'self' https://cal.com https://www.youtube-nocookie.com;
   object-src 'none';
   base-uri 'self';
@@ -444,9 +470,9 @@ Content-Security-Policy:
 ---
 
 ### 6.3 Layered Bot & Spam Defense + No-JS Fallback
-1. **Hidden Honeypot Field:** Off-screen input (`tabindex="-1"`) that bots fill automatically.
-2. **Cryptographic Time-Trap:** Submissions occurring < 2.5 seconds from initial HTML render are rejected.
-3. **Behavioral Sliding Token:** Cloudflare Turnstile invoked conditionally only when the risk score exceeds threshold. Governed under separate third-party DPA.
+1. **Hidden Honeypot Field (Server-Validated):** Off-screen input (`tabindex="-1"`) that bots fill automatically; **must be validated and rejected server-side** so it functions even with JavaScript disabled.
+2. **Cryptographic Time-Trap (Server-Validated):** Signed render timestamp verified **server-side**; submissions occurring < 2.5 seconds from initial HTML render are rejected.
+3. **Behavioral Sliding Token:** Cloudflare Turnstile invoked conditionally only when the risk score exceeds threshold (`https://challenges.cloudflare.com` added to CSP when enabled). Governed under separate third-party DPA.
 4. **Edge Rate Limiting:** Sliding window tied to `IP + User-Agent Fingerprint` (maximum 10 requests per 10 minutes).
 5. **No-JS Semantic Fallback:** Standard `<form action="https://your-form-endpoint.example" method="POST">` with standard HTTP 303 redirects ensures 100% submission reliability without client scripts.
 
@@ -462,7 +488,8 @@ All components and tokens are continuously targeted and validated against:
   * Windows Forced Colors Mode: Chromium (Edge/Chrome) **and** Firefox (v89+).
   * macOS & iOS: Increase Contrast, Smart Invert, and `prefers-contrast: more`.
 
-### 7.2 Telemetry Privacy Policy
+### 7.2 Product Runtime Telemetry Privacy Policy
+*(Applies to deployed product runtime analytics, distinct from the 100% offline-first audit engine in Section 5.5.)*
 First-party analytics telemetry (Gate 10) operates strictly under these privacy constraints:
 * **Zero PII Storage:** Names, emails, phone numbers, and full IP addresses are permanently stripped before dispatch.
 * **Allowed Parameters:** `cta_name`, `source_section`, `scroll_depth_tier`, `duration_ms`, `error_type`.
@@ -476,9 +503,9 @@ First-party analytics telemetry (Gate 10) operates strictly under these privacy 
 Every feature branch or component release must satisfy all 10 gates prior to production deployment:
 
 1. [ ] **Token Compliance:** 100% of colors, spacing, borders, and typography mapped to Tier 2/3 tokens. Zero raw hex codes (`TOKEN-001`).
-2. [ ] **Scored Slop Scorecard:** 0 Blockers; Weighted Anti-Slop Score ≥ 85/100.
-3. [ ] **Target Size Verification:** 100% of targets ≥ 24px (WCAG AA); mobile primary actions ≥ 44px.
-4. [ ] **Complete 14-State Matrix:** Component verified across all 14 discrete states (including focus, error, loading, RTL).
+2. [ ] **Scored Slop Scorecard:** `0` Blockers, `0` Majors for clean pass (Exit 0); Weighted Anti-Slop Score ≥ 85/100.
+3. [ ] **Target Size Verification:** 100% of targets ≥ 24px (WCAG 2.5.8, or verified spacing exception); mobile primary actions ≥ 44px.
+4. [ ] **Complete 14-Check Matrix:** Component verified across all 13 discrete states plus RTL direction/locale mode (including focus, error, loading).
 5. [ ] **Assistive Technology Walkthrough:** Audio smoke test passed using NVDA and/or VoiceOver following Section 4.5 script.
 6. [ ] **High Contrast / Forced Colors:** Dual-ring focus verified with Windows Forced Colors Mode active in Edge and Firefox.
 7. [ ] **Performance SLA Sign-Off:** Route bundle size within allocated limits; Core Web Vitals satisfy Section 6.1 SLAs (or Lighthouse ≥ 90 lab proxy for new routes).
@@ -502,7 +529,16 @@ During pilot deployment, track velocity and quality against these 5 benchmark me
 
 ---
 
-## 10. CI/CD Verification Gate (`.github/workflows/ci.yml`)
+## 10. CI/CD Verification Gates
 
-* **Rule & Script Verification:** CI runs `python3 scripts/audit_engine.py --list-rules` to validate the static/heuristic audit engine.
-* **Unified Verification Gate (`npm test`):** Runs `audit:system` (`skills/ui-ux-pro-max/scripts/system_audit.py`), `eval:golden` (`skills/ui-ux-pro-max/scripts/eval_golden_set.py`), and `test:unit` (`tests/test_kit.py`).
+### 10.1 Kit Repository CI (`.github/workflows/ci.yml`)
+* **Rule Enumeration Check:** `python3 scripts/audit_engine.py --list-rules`
+* **Kit Verification (`npm test`):** Runs `audit:system` (`skills/ui-ux-pro-max/scripts/system_audit.py`), `eval:golden` (`skills/ui-ux-pro-max/scripts/eval_golden_set.py`), and `test:unit` (`tests/test_kit.py`).
+
+### 10.2 Target Application Release Gate (Gates 1–10)
+Target applications adopting this workflow must enforce the full verification pipeline in their CI:
+* **Static & AST Audit:** `python3 path/to/scripts/audit_engine.py <src_paths> --ci --strict`
+* **Typecheck:** `npx tsc --noEmit` (or equivalent project typechecker)
+* **Runtime Playwright & E2E (A11y, Reflow, Focus, Bot Defense):** `npx playwright test` (covering WCAG 2.4.11 focus-not-obscured, 320px reflow, and Axe checks)
+* **CSP Header Validation:** Assert `Content-Security-Policy` headers on preview/staging responses (`curl -sI <url>` or Playwright response assertions)
+* **No-JS Fallback Verification:** Submit forms with JavaScript disabled in Playwright (`javaScriptEnabled: false`) and assert server-side honeypot/time-trap + HTTP 303 redirect behavior.
