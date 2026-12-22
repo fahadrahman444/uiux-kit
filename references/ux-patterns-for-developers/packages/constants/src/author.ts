@@ -1,0 +1,33 @@
+/**
+ * Centralized author and project configuration
+ * All author-related information should reference this file
+ */
+
+export const AUTHOR = {
+	name: "David Dias",
+	username: "thedaviddias",
+	email: "hello@thedaviddias.com",
+	website: "https://thedaviddias.com",
+	social: {
+		twitter: "@thedaviddias",
+		twitterUrl: "https://x.com/thedaviddias",
+		github: "thedaviddias",
+		githubUrl: "https://github.com/thedaviddias",
+	},
+} as const;
+
+export const PROJECT = {
+	name: "UX Patterns for Developers",
+	shortName: "UX Patterns",
+	repository: {
+		owner: AUTHOR.username,
+		name: "ux-patterns-for-developers",
+		url: "https://github.com/thedaviddias/ux-patterns-for-developers",
+	},
+	social: {
+		reddit: "https://www.reddit.com/r/UXPatterns/",
+	},
+	urls: {
+		main: "https://uxpatterns.dev",
+	},
+} as const;

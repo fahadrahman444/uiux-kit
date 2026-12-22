@@ -1,0 +1,364 @@
+@import "tailwindcss";
+@import "fumadocs-ui/css/neutral.css";
+@import "fumadocs-ui/css/preset.css";
+@source '../components/**/*.{js,ts,tsx}';
+@source '../../../packages/ui/src/**/*.{js,ts,tsx}';
+
+@custom-variant dark (&:is(.dark *));
+
+/* Shiki code block styling - ONLY element with background */
+.shiki {
+  position: relative;
+  padding: 2.75rem 1rem 1rem 1rem;
+  border-radius: 0.5rem;
+  overflow-x: hidden;
+  max-width: 100%;
+  white-space: pre-wrap;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  font-family: var(--font-mono), ui-monospace, SFMono-Regular, "SF Mono", Menlo, Consolas, "Liberation Mono", monospace;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  border: 1px solid;
+  margin: 0;
+}
+
+/* Reset code styling inside code blocks - override Code component's inline styles */
+pre.shiki code,
+.code-block pre code {
+  font-family: inherit !important;
+  font-size: inherit !important;
+  white-space: inherit !important;
+  word-break: break-word;
+  overflow-wrap: anywhere;
+  background: none !important;
+  background-color: transparent !important;
+  padding: 0 !important;
+  margin: 0 !important;
+  border: none !important;
+  border-radius: 0 !important;
+  position: static !important;
+}
+
+/* Reset line spans inside code blocks */
+pre.shiki code span,
+.code-block pre code span {
+  white-space: inherit !important;
+  border: none !important;
+  background: transparent !important;
+}
+
+/* Language badge from data-language attribute */
+.shiki[data-language]::before {
+  content: attr(data-language);
+  position: absolute;
+  top: 0.625rem;
+  left: 0.875rem;
+  padding: 0.25rem 0.625rem;
+  font-size: 0.6875rem;
+  font-weight: 500;
+  font-family: var(--font-mono), ui-monospace, monospace;
+  border-radius: 0.25rem;
+  text-transform: uppercase;
+  letter-spacing: 0.025em;
+}
+
+/* Light mode code blocks */
+html:not(.dark) .shiki {
+  color: hsl(var(--foreground)) !important;
+  background-color: hsl(var(--muted)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+html:not(.dark) .shiki[data-language]::before {
+  background-color: rgba(0, 0, 0, 0.06);
+  color: hsl(var(--muted-foreground));
+}
+
+html:not(.dark) .shiki span {
+  color: var(--shiki-light) !important;
+  background-color: transparent !important;
+}
+
+/* Dark mode code blocks */
+html.dark .shiki,
+.dark .shiki {
+  color: hsl(var(--foreground)) !important;
+  background-color: hsl(var(--muted)) !important;
+  border-color: hsl(var(--border)) !important;
+}
+
+html.dark .shiki[data-language]::before,
+.dark .shiki[data-language]::before {
+  background-color: rgba(255, 255, 255, 0.08);
+  color: hsl(var(--muted-foreground));
+}
+
+html.dark .shiki span,
+.dark .shiki span {
+  color: var(--shiki-dark) !important;
+  background-color: transparent !important;
+}
+
+/* Custom text selection highlight color */
+::selection {
+  background-color: theme(colors.yellow.200);
+  color: theme(colors.gray.900);
+}
+
+::-moz-selection {
+  background-color: theme(colors.yellow.200);
+  color: theme(colors.gray.900);
+}
+
+/* Dark mode selection */
+@media (prefers-color-scheme: dark) {
+  ::selection {
+    background-color: theme(colors.yellow.400);
+    color: theme(colors.gray.900);
+  }
+
+  ::-moz-selection {
+    background-color: theme(colors.yellow.400);
+    color: theme(colors.gray.900);
+  }
+}
+
+:root {
+	--radius: 0.625rem;
+	--background: 48 33% 97%;
+	--foreground: 224 32% 12%;
+	--card: 0 0% 100%;
+	--card-foreground: 224 32% 12%;
+	--popover: 0 0% 100%;
+	--popover-foreground: 224 32% 12%;
+	--primary: 224 36% 14%;
+	--primary-foreground: 210 40% 98%;
+	--secondary: 44 43% 93%;
+	--secondary-foreground: 224 32% 12%;
+	--muted: 42 38% 93%;
+	--muted-foreground: 222 15% 38%;
+	--accent: 34 83% 88%;
+	--accent-foreground: 224 32% 12%;
+	--destructive: 0 84.2% 60.2%;
+	--border: 32 24% 84%;
+	--input: 32 24% 84%;
+	--ring: 224 36% 14%;
+	--chart-1: 22 89% 61%;
+	--chart-2: 164 65% 39%;
+	--chart-3: 213 75% 46%;
+	--chart-4: 342 84% 58%;
+	--chart-5: 48 95% 56%;
+	--sidebar: 42 43% 95%;
+	--sidebar-foreground: 224 32% 12%;
+	--sidebar-primary: 224 36% 14%;
+	--sidebar-primary-foreground: 210 40% 98%;
+	--sidebar-accent: 34 83% 88%;
+	--sidebar-accent-foreground: 224 32% 12%;
+	--sidebar-border: 32 24% 84%;
+	--sidebar-ring: 224 36% 14%;
+
+	--specimen-surface: 223 28% 9%;
+	--specimen-surface-foreground: 32 33% 97%;
+	--specimen-muted: 223 18% 22%;
+	--specimen-border: 223 16% 18%;
+	--atlas-orange: 29 96% 58%;
+	--atlas-amber: 43 96% 62%;
+	--atlas-teal: 168 76% 38%;
+	--atlas-blue: 214 83% 49%;
+	--atlas-pink: 336 86% 54%;
+	--atlas-violet: 263 69% 60%;
+}
+
+.dark {
+	--background: 224 32% 8%;
+	--foreground: 40 36% 96%;
+	--card: 224 28% 10%;
+	--card-foreground: 40 36% 96%;
+	--popover: 224 28% 10%;
+	--popover-foreground: 40 36% 96%;
+	--primary: 40 36% 96%;
+	--primary-foreground: 224 32% 8%;
+	--secondary: 223 20% 17%;
+	--secondary-foreground: 40 36% 96%;
+	--muted: 223 20% 15%;
+	--muted-foreground: 35 14% 72%;
+	--accent: 223 20% 17%;
+	--accent-foreground: 40 36% 96%;
+	--destructive: 0 62.8% 30.6%;
+	--border: 223 18% 20%;
+	--input: 223 18% 20%;
+	--ring: 35 29% 88%;
+	--chart-1: 29 96% 58%;
+	--chart-2: 168 76% 40%;
+	--chart-3: 214 83% 56%;
+	--chart-4: 336 86% 62%;
+	--chart-5: 48 95% 60%;
+	--sidebar: 224 32% 8%;
+	--sidebar-foreground: 40 36% 96%;
+	--sidebar-primary: 40 36% 96%;
+	--sidebar-primary-foreground: 224 32% 8%;
+	--sidebar-accent: 223 20% 17%;
+	--sidebar-accent-foreground: 40 36% 96%;
+	--sidebar-border: 223 18% 20%;
+	--sidebar-ring: 35 29% 88%;
+
+	--specimen-surface: 223 28% 10%;
+	--specimen-surface-foreground: 40 36% 96%;
+	--specimen-muted: 223 18% 24%;
+	--specimen-border: 223 16% 20%;
+}
+
+/* Custom scrollbar - hidden by default, visible on hover */
+.sidebar-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: transparent transparent;
+}
+
+.sidebar-scroll:hover {
+  scrollbar-color: hsl(var(--muted-foreground) / 0.3) transparent;
+}
+
+/* WebKit browsers */
+.sidebar-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.sidebar-scroll::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb {
+  background: transparent;
+  border-radius: 3px;
+}
+
+.sidebar-scroll:hover::-webkit-scrollbar-thumb {
+  background: hsl(var(--muted-foreground) / 0.3);
+}
+
+.sidebar-scroll::-webkit-scrollbar-thumb:hover {
+  background: hsl(var(--muted-foreground) / 0.5);
+}
+
+
+/* Prose link styling */
+.prose a:not([data-card]) {
+  font-weight: 500;
+  text-decoration: underline;
+  text-decoration-color: #3b82f6;
+  text-underline-offset: 3.5px;
+  text-decoration-thickness: 1.5px;
+  transition: opacity 0.2s, text-decoration-color 0.2s;
+}
+
+.prose a:not([data-card]):hover {
+  opacity: 0.8;
+}
+
+/* Anchor link styling */
+.prose .anchor {
+  text-decoration: none !important;
+  color: inherit;
+}
+
+/* Reset prose spacing inside callouts */
+.prose [role="note"] p {
+  margin: 0 !important;
+}
+
+.prose [role="note"] p + p {
+  margin-top: 0.5rem !important;
+}
+
+html {
+	background:
+		radial-gradient(circle at top, hsl(var(--accent) / 0.35), transparent 40%),
+		linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
+}
+
+body {
+	font-family: var(--font-ui), ui-sans-serif, system-ui, sans-serif;
+	background:
+		radial-gradient(circle at top right, hsl(var(--accent) / 0.25), transparent 30%),
+		radial-gradient(circle at top left, hsl(var(--chart-2) / 0.08), transparent 20%),
+		linear-gradient(180deg, hsl(var(--background)), hsl(var(--background)));
+	color: hsl(var(--foreground));
+}
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6 {
+	letter-spacing: -0.03em;
+}
+
+.font-display {
+	font-family: var(--font-display), ui-serif, Georgia, serif;
+}
+
+.specimen-surface {
+	background: hsl(var(--specimen-surface));
+	color: hsl(var(--specimen-surface-foreground));
+	border-color: hsl(var(--specimen-border));
+	box-shadow:
+		0 28px 80px -44px hsl(var(--foreground) / 0.45),
+		0 14px 36px -28px hsl(var(--foreground) / 0.28);
+}
+
+@theme inline {
+	--font-sans: var(--font-ui);
+	--font-serif: var(--font-display);
+	--font-mono: var(--font-mono-source);
+	--radius-sm: calc(var(--radius) - 4px);
+	--radius-md: calc(var(--radius) - 2px);
+	--radius-lg: var(--radius);
+	--radius-xl: calc(var(--radius) + 4px);
+	--color-background: hsl(var(--background));
+	--color-foreground: hsl(var(--foreground));
+	--color-card: hsl(var(--card));
+	--color-card-foreground: hsl(var(--card-foreground));
+	--color-popover: hsl(var(--popover));
+	--color-popover-foreground: hsl(var(--popover-foreground));
+	--color-primary: hsl(var(--primary));
+	--color-primary-foreground: hsl(var(--primary-foreground));
+	--color-secondary: hsl(var(--secondary));
+	--color-secondary-foreground: hsl(var(--secondary-foreground));
+	--color-muted: hsl(var(--muted));
+	--color-muted-foreground: hsl(var(--muted-foreground));
+	--color-accent: hsl(var(--accent));
+	--color-accent-foreground: hsl(var(--accent-foreground));
+	--color-destructive: hsl(var(--destructive));
+	--color-border: hsl(var(--border));
+	--color-input: hsl(var(--input));
+	--color-ring: hsl(var(--ring));
+	--color-chart-1: hsl(var(--chart-1));
+	--color-chart-2: hsl(var(--chart-2));
+	--color-chart-3: hsl(var(--chart-3));
+	--color-chart-4: hsl(var(--chart-4));
+	--color-chart-5: hsl(var(--chart-5));
+	--color-sidebar: hsl(var(--sidebar));
+	--color-sidebar-foreground: hsl(var(--sidebar-foreground));
+	--color-sidebar-primary: hsl(var(--sidebar-primary));
+	--color-sidebar-primary-foreground: hsl(var(--sidebar-primary-foreground));
+	--color-sidebar-accent: hsl(var(--sidebar-accent));
+	--color-sidebar-accent-foreground: hsl(var(--sidebar-accent-foreground));
+	--color-sidebar-border: hsl(var(--sidebar-border));
+	--color-sidebar-ring: hsl(var(--sidebar-ring));
+	--color-specimen-surface: hsl(var(--specimen-surface));
+	--color-specimen-surface-foreground: hsl(var(--specimen-surface-foreground));
+	--color-specimen-muted: hsl(var(--specimen-muted));
+	--color-specimen-border: hsl(var(--specimen-border));
+	
+	/* Text sizes for headings */
+	--text-4xl: 2.25rem;
+	--text-4xl--line-height: 2.5rem;
+	--text-3xl: 1.875rem;
+	--text-3xl--line-height: 2.25rem;
+	--text-2xl: 1.5rem;
+	--text-2xl--line-height: 2rem;
+	--text-xl: 1.25rem;
+	--text-xl--line-height: 1.75rem;
+}

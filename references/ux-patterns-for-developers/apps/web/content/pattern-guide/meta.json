@@ -1,0 +1,21 @@
+{
+	"title": "Pattern Guides",
+	"description": "Decision guides for patterns",
+	"icon": "Compass",
+	"root": true,
+	"pages": [
+		"---Introduction---",
+		"index",
+		"---Guides---",
+		"choosing-input-types",
+		"input-selection-guide",
+		"pagination-vs-infinite-scroll",
+		"pagination-vs-infinite-scroll-vs-load-more",
+		"load-more-vs-show-more-vs-view-more",
+		"search-field-vs-command-palette",
+		"modal-vs-popover-guide",
+		"tooltip-vs-popover",
+		"modal-vs-drawer",
+		"table-vs-list-vs-cards"
+	]
+}

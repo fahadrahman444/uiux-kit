@@ -1,0 +1,328 @@
+---
+import type { AnimationDefinition } from '../types';
+
+interface Props {
+  animation: AnimationDefinition;
+}
+
+const { animation } = Astro.props;
+
+const initialCss = animation.generateCss(animation.defaultDuration, animation.defaultTiming, animation.defaultStaggerDelay || 0.1);
+const initialFullExample = `<!-- HTML -->\n${animation.htmlSnippet}\n\n<!-- CSS -->\n<style>\n${initialCss}\n</style>`;
+const initialTailwind = `// tailwind.config.js — Configuración para ${animation.name}\nmodule.exports = {\n  theme: {\n    extend: {\n      animation: {\n        '${animation.id}': '${animation.id} ${animation.defaultDuration}s ${animation.defaultTiming} infinite',\n      },\n      keyframes: {\n        '${animation.id}': {\n          /* Clases y keyframes coordinados de ${animation.name} */\n        },\n      },\n    },\n  },\n};\n\n<!-- Clases arbitrarias en Tailwind CSS -->\n<div class="animate-[${animation.id}_${animation.defaultDuration}s_${animation.defaultTiming}]">\n  <!-- ${animation.targetSelector} -->\n</div>`;
+---
+
+<article
+  class="animation-card"
+  data-animation-card
+  data-category={animation.category}
+  data-cost-type={animation.renderCostType}
+  data-name={animation.name.toLowerCase()}
+  data-id={animation.id}
+  data-default-duration={animation.defaultDuration}
+  data-default-timing={animation.defaultTiming}
+  data-default-stagger={animation.defaultStaggerDelay || 0.1}
+>
+  <div class="animation-card__preview">
+    <div class="preview-top-meta">
+      <span class="preview-tag preview-tag--selector" title="Selector CSS utilizado">{animation.targetSelector}</span>
+      <div class="preview-meta-right">
+        <button class="stage-grid-btn" type="button" data-stage-grid-btn title="Alternar cuadrícula de fondo" aria-label="Alternar cuadrícula de fondo">
+          <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" ry="2"></rect>
+            <line x1="3" y1="12" x2="21" y2="12"></line>
+            <line x1="12" y1="3" x2="12" y2="21"></line>
+          </svg>
+        </button>
+        <span class="preview-tag preview-tag--category">{animation.category}</span>
+      </div>
+    </div>
+
+    <div class:list={['demo-stage', animation.previewClass]} data-demo-stage aria-hidden="true">
+      <Fragment set:html={animation.previewHtml} />
+    </div>
+
+    {animation.id === 'accordion' && (
+      <button class="stage-interactive-chip" type="button" data-toggle-accordion-demo title="Alternar apertura de acordeón" aria-label="Abrir o cerrar acordeón">
+        <span class="chip-dot" aria-hidden="true"></span>
+        <span>Probar apertura</span>
+        <span class="chip-arrow" aria-hidden="true">&varr;</span>
+      </button>
+    )}
+
+    {animation.id === 'flip-card' && (
+      <button class="stage-interactive-chip" type="button" data-toggle-flip-demo title="Alternar giro 3D de la tarjeta" aria-label="Alternar giro 3D de la tarjeta">
+        <span class="chip-dot" aria-hidden="true"></span>
+        <span>Girar 3D</span>
+        <span class="chip-arrow" aria-hidden="true">&#8635;</span>
+      </button>
+    )}
+  </div>
+
+  <div class="animation-card__body">
+    <div class="card-info">
+      <div class="card-header-row">
+        <h3>{animation.name}</h3>
+        <span class={`cost-badge cost-badge--${animation.renderCostType}`} title={animation.costExplanation}>
+          <span class="cost-dot" aria-hidden="true"></span>
+          <span>{animation.renderCostType === 'composite' ? 'GPU' : animation.renderCostType === 'paint' ? 'Paint' : 'Layout'}</span>
+        </span>
+      </div>
+      <p class="card-description">{animation.description}</p>
+      <div class="tech-specs">
+        <span class="tech-spec-label" data-i18n="card.properties_label">Propiedades:</span>
+        <code class="tech-spec-code">{animation.properties}</code>
+      </div>
+    </div>
+
+    <!-- Controles de Calibración en tiempo real -->
+    <div class="card-tuner" data-card-tuner>
+      <div class="tuner-heading">
+        <span class="tuner-title" data-i18n="card.calibrate_params">Calibrar parámetros:</span>
+        <button class="tuner-reset-btn" type="button" data-reset-tuning aria-label={`Restablecer parámetros de ${animation.name}`} data-i18n="card.reset_params">
+          Restablecer
+        </button>
+      </div>
+
+      <div class="tuner-row">
+        <div class="tuner-inputs-row">
+          <label class="tuner-field">
+            <span class="tuner-label">
+              <span data-i18n="card.duration_label">Duración:</span> <strong data-duration-value>{animation.defaultDuration}s</strong>
+            </span>
+            <input
+              type="range"
+              class="tuner-range"
+              min="0.2"
+              max={animation.id === 'toast-lifecycle' ? '5.0' : '3.0'}
+              step="0.05"
+              value={animation.defaultDuration}
+              data-duration-input
+              aria-label={`Duración en segundos para ${animation.name}`}
+            />
+          </label>
+
+          <label class="tuner-field">
+            <span class="tuner-label" data-i18n="card.curve_label">Curva (timing):</span>
+            <select class="tuner-select" data-timing-select aria-label={`Curva de aceleración para ${animation.name}`}>
+              {animation.timingOptions.map((opt) => (
+                <option value={opt} selected={opt === animation.defaultTiming}>{opt}</option>
+              ))}
+            </select>
+          </label>
+        </div>
+
+        <!-- Visualizador interactivo de Curva Bézier en vivo con referencia -->
+        <div class="tuner-curve-box" data-curve-container title="Curva Bézier de aceleración vs referencia lineal">
+          <div class="curve-graph-wrap">
+            <svg class="curve-svg" viewBox="0 0 100 60" aria-hidden="true">
+              <!-- Rejilla y ejes -->
+              <line x1="10" y1="50" x2="90" y2="50" class="curve-axis" />
+              <line x1="10" y1="50" x2="10" y2="10" class="curve-axis" />
+              <line x1="10" y1="10" x2="90" y2="10" class="curve-grid-line" />
+              <line x1="90" y1="50" x2="90" y2="10" class="curve-grid-line" />
+              <!-- Línea de referencia lineal (comparativa) -->
+              <line x1="10" y1="50" x2="90" y2="10" class="curve-ref-line" />
+              <!-- Líneas tangentes -->
+              <path class="curve-tangent" data-curve-tangent d="" />
+              <!-- Curva Bézier cúbica activa -->
+              <path class="curve-path" data-curve-path d="M 10 50 C 26 10, 40 10, 90 10" />
+              <!-- Puntos de control -->
+              <circle class="curve-cp" data-curve-cp1 cx="26" cy="10" r="2.5" />
+              <circle class="curve-cp" data-curve-cp2 cx="40" cy="10" r="2.5" />
+              <!-- Bolita animada sobre el eje -->
+              <circle class="curve-dot" data-curve-dot cx="10" cy="50" r="3.5" />
+            </svg>
+          </div>
+          <div class="curve-caption">
+            <div class="curve-badge-row">
+              <span class="curve-badge" data-i18n="card.bezier_curve">Curva Bézier:</span>
+              <span class="curve-ref-hint" data-i18n="card.ref_linear" title="Línea punteada: referencia lineal (linear)">ref. linear</span>
+            </div>
+            <code class="curve-val" data-curve-name>{animation.defaultTiming}</code>
+          </div>
+        </div>
+
+        {animation.hasStaggerControl && (
+          <label class="tuner-field tuner-field--full">
+            <span class="tuner-label">
+              <span data-i18n="card.stagger_label">Retraso escalonado (delay):</span> <strong data-stagger-value>{(animation.defaultStaggerDelay || 0.1) * 1000}ms</strong>
+            </span>
+            <input
+              type="range"
+              class="tuner-range"
+              min="0.04"
+              max="0.30"
+              step="0.02"
+              value={animation.defaultStaggerDelay || 0.1}
+              data-stagger-input
+              aria-label={`Retraso entre elementos para ${animation.name}`}
+            />
+          </label>
+        )}
+      </div>
+    </div>
+
+    <!-- Barra de acciones rediseñada en 2 niveles (Modern Studio) -->
+    <div class="animation-card__actions">
+      <!-- Fila 1: Reproducción, Calibrador y Código -->
+      <div class="actions-primary-row">
+        <div class="playback-controls">
+          <button class="button button--replay button--primary-action" type="button" data-replay aria-label={`Reproducir animación ${animation.name}`} title="Reproducir animación">
+            <svg class="replay-svg" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="23 4 23 10 17 10"></polyline>
+              <path d="M20.49 15a9 9 0 1 1-2.12-9.36L23 10"></path>
+            </svg>
+            <span class="replay-label" data-i18n="card.play">Reproducir</span>
+          </button>
+
+          <button class="button button--subtle button--pause" type="button" data-pause-toggle title="Pausar o reanudar animación" aria-label={`Pausar animación ${animation.name}`}>
+            <span class="pause-icon" aria-hidden="true">⏸</span>
+            <span class="pause-text sr-only" data-i18n="card.pause">Pausar</span>
+          </button>
+        </div>
+
+        <div class="panel-toggles">
+          <button
+            class="button button--tuner-toggle"
+            type="button"
+            data-toggle-tuner-card
+            title="Ajustar parámetros y curva Bézier"
+            aria-label={`Ajustar parámetros de ${animation.name}`}
+            aria-expanded="false"
+          >
+            <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="4" y1="21" x2="4" y2="14"></line>
+              <line x1="4" y1="10" x2="4" y2="3"></line>
+              <line x1="12" y1="21" x2="12" y2="12"></line>
+              <line x1="12" y1="8" x2="12" y2="3"></line>
+              <line x1="20" y1="21" x2="20" y2="16"></line>
+              <line x1="20" y1="12" x2="20" y2="3"></line>
+              <line x1="1" y1="14" x2="7" y2="14"></line>
+              <line x1="9" y1="8" x2="15" y2="8"></line>
+              <line x1="17" y1="16" x2="23" y2="16"></line>
+            </svg>
+            <span data-i18n="card.calibrate">Calibrar</span>
+          </button>
+
+          <button class="button button--code-pill" type="button" data-toggle-code aria-expanded="false" aria-label={`Ver código de ${animation.name}`} title="Ver código CSS, HTML y Tailwind">
+            <svg class="code-btn-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="16 18 22 12 16 6"></polyline>
+              <polyline points="8 6 2 12 8 18"></polyline>
+            </svg>
+            <span data-i18n="card.code">Código</span>
+            <span class="chevron-icon" aria-hidden="true">⌄</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Fila 2: Indicador de timing y herramientas de exportación -->
+      <div class="actions-secondary-row">
+        <button
+          class="quick-timing-pill"
+          type="button"
+          data-toggle-tuner-card
+          title="Haz clic para calibrar duración y curva Bézier"
+          aria-label={`Calibrar ${animation.name}: ${animation.defaultDuration}s ${animation.defaultTiming}`}
+        >
+          <svg class="clock-icon" width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="10"></circle>
+            <polyline points="12 6 12 12 16 14"></polyline>
+          </svg>
+          <span class="quick-timing-duration" data-quick-duration>{animation.defaultDuration}s</span>
+          <span class="quick-timing-sep">•</span>
+          <span class="quick-timing-curve" data-quick-timing>{animation.defaultTiming}</span>
+        </button>
+
+        <div class="toolbar-icons">
+          <!-- Botón Favorito -->
+          <button
+            class="action-icon-btn action-icon-btn--favorite"
+            type="button"
+            data-favorite-toggle
+            title="Guardar en favoritos"
+            aria-label={`Guardar ${animation.name} en favoritos`}
+          >
+            <svg class="star-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+            </svg>
+            <span class="sr-only" data-i18n="card.favorite">Favorito</span>
+          </button>
+
+          <!-- Botón Copiar Completo -->
+          <button
+            class="action-icon-btn"
+            type="button"
+            data-copy-full
+            title="Copiar HTML y CSS coordinados"
+            aria-label={`Copiar ejemplo completo de ${animation.name}`}
+          >
+            <svg class="copy-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+            <span class="sr-only" data-copy-full-text data-i18n="card.copy">Copiar</span>
+          </button>
+
+          <!-- Botón 1-clic: Abrir en CodePen -->
+          <button
+            class="action-icon-btn action-icon-btn--codepen"
+            type="button"
+            data-open-codepen
+            title="Abrir este ejemplo en CodePen"
+            aria-label={`Abrir ${animation.name} en CodePen`}
+          >
+            <svg class="codepen-icon" width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5 12 2"></polygon>
+              <line x1="12" y1="22" x2="12" y2="15.5"></line>
+              <polyline points="22 8.5 12 15.5 2 8.5"></polyline>
+              <polyline points="2 15.5 12 8.5 22 15.5"></polyline>
+              <line x1="12" y1="2" x2="12" y2="8.5"></line>
+            </svg>
+            <span class="sr-only">CodePen</span>
+          </button>
+
+          <!-- Botón Colección / Bundle Builder -->
+          <button
+            class="action-icon-btn action-icon-btn--bundle"
+            type="button"
+            data-bundle-toggle
+            title="Añadir a mi paquete CSS personalizado"
+            aria-label={`Añadir ${animation.name} a mi paquete`}
+          >
+            <span class="bundle-check-icon" aria-hidden="true">+</span>
+            <span class="sr-only bundle-btn-text" data-i18n="card.bundle_add">Paquete</span>
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Panel de Código Plegable -->
+    <div class="code-panel" data-code-panel hidden>
+      <div class="code-panel__tabs">
+        <div class="tab-buttons" role="tablist">
+          <button class="tab-btn is-active" type="button" data-tab="css" role="tab" aria-selected="true" data-i18n="card.tab_css">CSS</button>
+          <button class="tab-btn" type="button" data-tab="html" role="tab" aria-selected="false" data-i18n="card.tab_html">HTML</button>
+          <button class="tab-btn" type="button" data-tab="full" role="tab" aria-selected="false" data-i18n="card.tab_full">Completo</button>
+          <button class="tab-btn" type="button" data-tab="tailwind" role="tab" aria-selected="false" data-i18n="card.tab_tailwind">Tailwind</button>
+        </div>
+        <button class="copy-button" type="button" data-copy aria-label="Copiar código actual al portapapeles">
+          <svg class="copy-icon" width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="9" y="9" width="13" height="13" rx="2" ry="2"></rect><path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1"></path></svg>
+          <span data-copy-text data-i18n="card.copy">Copiar</span>
+        </button>
+      </div>
+
+      <div class="code-view" data-code-view="css">
+        <pre><code data-code-css>{initialCss}</code></pre>
+      </div>
+      <div class="code-view" data-code-view="html" hidden>
+        <pre><code data-code-html>{animation.htmlSnippet}</code></pre>
+      </div>
+      <div class="code-view" data-code-view="full" hidden>
+        <pre><code data-code-full>{initialFullExample}</code></pre>
+      </div>
+      <div class="code-view" data-code-view="tailwind" hidden>
+        <pre><code data-code-tailwind>{initialTailwind}</code></pre>
+      </div>
+
+      <p class="copy-status" data-copy-status aria-live="polite"></p>
+    </div>
+  </div>
+</article>

@@ -1,0 +1,3 @@
+[submodule "references/agentic-awesome-skills"]
+	path = references/agentic-awesome-skills
+	url = https://github.com/sickn33/agentic-awesome-skills.git

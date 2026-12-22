@@ -1,0 +1,15 @@
+pre-commit:
+  parallel: true
+  commands:
+    format:
+      glob: "*.{js,jsx,ts,tsx,json}"
+      exclude: "apps/web/next-env.d.ts"
+      run: pnpm exec biome format --write {staged_files}
+    lint:
+      glob: "*.{js,jsx,ts,tsx}"
+      exclude: "apps/web/next-env.d.ts"
+      run: pnpm exec biome lint {staged_files}
+    organize-imports:
+      glob: "*.{js,jsx,ts,tsx}"
+      exclude: "apps/web/next-env.d.ts"
+      run: pnpm exec biome check --write {staged_files}

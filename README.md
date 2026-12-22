@@ -60,6 +60,8 @@ uiux-kit/
 ├── databases/polygon-uiux-db/     # Shared reference SQLite DB, SQL dump, tokens & motion specs
 ├── design/                        # Tier 2 semantic tokens (tokens.css) & starter templates
 ├── docs/                          # Playbooks, audit catalog, roadmap & GitHub Pages Studio
+├── notes/                         # Working notes, prompt drafts & contrast/concept references
+├── references/                    # External UI/UX & skill reference repos (incl. agentic-awesome-skills submodule)
 ├── rules/                         # Shared + Web + App UX theory & engineering rule sets
 ├── scripts/                       # Static audit engine, AST analyzer & studio bundler
 ├── skills/                        # 14 design/engineering skills & UI/UX Pro Max datasets

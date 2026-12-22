@@ -1,0 +1,49 @@
+{
+	"$schema": "https://biomejs.dev/schemas/2.5.15/schema.json",
+	"vcs": {
+		"enabled": true,
+		"clientKind": "git",
+		"useIgnoreFile": true
+	},
+	"files": {
+		"ignoreUnknown": true,
+		"includes": [
+			"**",
+			"!**/public/_pagefind",
+			"!**/public/r",
+			"!**/.next",
+			"!**/dist",
+			"!**/build",
+			"!**/node_modules",
+			"!**/.source",
+			"!**/packages/registry/.generated",
+			"!**/packages/registry/registry",
+			"!**/coverage",
+			"!**/.turbo",
+			"!**/*.css",
+			"!apps/web/.generated/glossary-sync/report.json",
+			"!scripts/ux-illustrations/prompts.json"
+		]
+	},
+	"linter": {
+		"enabled": true,
+		"rules": {
+			"preset": "recommended",
+			"suspicious": {
+				"noExplicitAny": "off"
+			},
+			"security": {
+				"noDangerouslySetInnerHtml": "off"
+			}
+		}
+	},
+	"formatter": {
+		"enabled": true,
+		"indentStyle": "tab"
+	},
+	"css": {
+		"linter": {
+			"enabled": false
+		}
+	}
+}

@@ -1,0 +1,18 @@
+{
+	"name": "@ux-patterns/tracking",
+	"version": "0.1.0",
+	"description": "Unified tracking utilities for UX Patterns monorepo",
+	"type": "module",
+	"exports": {
+		"./*": "./src/*.ts"
+	},
+	"files": [
+		"src/**"
+	],
+	"dependencies": {
+		"@ux-patterns/analytics": "workspace:*"
+	},
+	"devDependencies": {
+		"typescript": "^5.9.3"
+	}
+}
