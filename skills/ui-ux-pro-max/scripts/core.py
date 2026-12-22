@@ -77,12 +77,25 @@ CSV_CONFIG = {
     }
 }
 
-STACK_CONFIG = {
+WEB_STACK_CONFIG = {
+    "html-tailwind": {"file": "stacks/html-tailwind.csv"},
+    "react": {"file": "stacks/react.csv"},
+    "nextjs": {"file": "stacks/nextjs.csv"},
+    "vue": {"file": "stacks/vue.csv"},
+    "nuxtjs": {"file": "stacks/nuxtjs.csv"},
+    "nuxt-ui": {"file": "stacks/nuxt-ui.csv"},
+    "svelte": {"file": "stacks/svelte.csv"},
+    "shadcn": {"file": "stacks/shadcn.csv"},
+}
+
+APP_STACK_CONFIG = {
     "swiftui": {"file": "stacks/swiftui.csv"},
     "react-native": {"file": "stacks/react-native.csv"},
     "flutter": {"file": "stacks/flutter.csv"},
     "jetpack-compose": {"file": "stacks/jetpack-compose.csv"},
 }
+
+STACK_CONFIG = {**WEB_STACK_CONFIG, **APP_STACK_CONFIG}
 
 # Common columns for all stacks
 _STACK_COLS = {
@@ -90,6 +103,9 @@ _STACK_COLS = {
     "output_cols": ["Category", "Guideline", "Description", "Do", "Don't", "Code Good", "Code Bad", "Severity", "Docs URL"]
 }
 
+WEB_STACKS = list(WEB_STACK_CONFIG.keys())
+APP_STACKS = list(APP_STACK_CONFIG.keys())
+STACK_TARGETS = {"web": WEB_STACKS, "app": APP_STACKS}
 AVAILABLE_STACKS = list(STACK_CONFIG.keys())
 
 

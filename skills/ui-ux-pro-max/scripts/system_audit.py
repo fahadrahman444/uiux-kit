@@ -16,6 +16,7 @@ from pathlib import Path
 DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 SCRIPTS_DIR = Path(__file__).resolve().parent
 KIT_ROOT = SCRIPTS_DIR.parent.parent.parent
+COMPONENTS_DIR = KIT_ROOT / "components"
 RULES_DIR = KIT_ROOT / "rules"
 
 HEX_RE = re.compile(r"^#[0-9A-Fa-f]{6}$")
@@ -335,15 +336,60 @@ def audit_search_engine():
 
 
 # =========================================================
-# AUDIT 7 — COMPONENT LIBRARY COVERAGE
+# AUDIT 7A — WEB COMPONENT LIBRARY & STACK DATASETS
 # =========================================================
 
+def audit_web_surface():
+    p("\n[AUDIT 7A] Web Component Library & Stack Datasets Coverage")
+    expected_components = [
+        "feedback/ActionButton.tsx",
+        "feedback/SkeletonLoader.tsx",
+        "feedback/SpotlightCard.tsx",
+        "navigation/BottomTabBar.tsx",
+        "navigation/ResponsiveHeader.tsx",
+        "overlays/BottomSheet.tsx",
+        "overlays/ModalDialog.tsx",
+        "overlays/useDialogA11y.ts",
+        "patterns/index.ts",
+        "patterns/types.ts",
+        "patterns/CtaButton.tsx",
+        "patterns/PatternBentoGrid.tsx",
+        "patterns/PatternComparison.tsx",
+        "patterns/PatternCtaBand.tsx",
+        "patterns/PatternSocialProof.tsx",
+        "patterns/PatternSpecAccordion.tsx",
+        "patterns/PatternSplitHero.tsx",
+        "patterns/PatternStepper.tsx",
+        "patterns/PatternTieredPricing.tsx",
+        "patterns/PatternDataTable.tsx",
+        "patterns/PatternFormEngine.tsx",
+        "patterns/PatternAppShell.tsx",
+        "patterns/PatternChartRow.tsx",
+    ]
+    missing_comp = [rel for rel in expected_components if not (COMPONENTS_DIR / rel).exists()]
+    for m in missing_comp:
+        issues_critical.append(f"Web component missing: {m}")
+
+    expected_web_stacks = [
+        "html-tailwind.csv", "react.csv", "nextjs.csv", "vue.csv",
+        "nuxtjs.csv", "nuxt-ui.csv", "svelte.csv", "shadcn.csv",
+    ]
+    stacks_dir = DATA_DIR / "stacks"
+    missing_stacks = [rel for rel in expected_web_stacks if not (stacks_dir / rel).exists()]
+    for m in missing_stacks:
+        issues_critical.append(f"Web stack dataset missing: {m}")
+
+    p(f"  Components: {len(expected_components) - len(missing_comp)}/{len(expected_components)} | Web Stacks: {len(expected_web_stacks) - len(missing_stacks)}/{len(expected_web_stacks)}")
+    if not missing_comp and not missing_stacks:
+        passes.append(f"Web surface: {len(expected_components)} components + {len(expected_web_stacks)} stack datasets present")
+
+
 # =========================================================
-# AUDIT 7 — APP STACK DATASETS COVERAGE
+# AUDIT 7B — APP STACK DATASETS COVERAGE
 # =========================================================
 
 def audit_app_stacks():
-    p("\n[AUDIT 7] Mobile App Stack Datasets & Screen Templates Coverage")
+    p("\n[AUDIT 7B] Mobile App Stack Datasets & Screen Templates Coverage")
     expected = ["swiftui.csv", "react-native.csv", "flutter.csv", "jetpack-compose.csv"]
     stacks_dir = DATA_DIR / "stacks"
     missing = [rel for rel in expected if not (stacks_dir / rel).exists()]
@@ -358,7 +404,7 @@ def audit_app_stacks():
             issues_warning.append("mobile-screen-templates.json has fewer than 8 screen templates")
     p(f"  Present: {len(expected) - len(missing)}/{len(expected)}")
     if not missing and mobile_tpl_path.exists():
-        passes.append(f"App stack datasets: all {len(expected)} files + mobile-screen-templates.json present")
+        passes.append(f"App surface: {len(expected)} stack datasets + mobile-screen-templates.json present")
 
 
 # =========================================================
@@ -558,6 +604,7 @@ if __name__ == "__main__":
     audit_page_templates()
     audit_foreign_keys()
     audit_search_engine()
+    audit_web_surface()
     audit_app_stacks()
     audit_anti_slop()
     audit_typography()

@@ -2,15 +2,40 @@
   "name": "@slopguard/uiux",
   "version": "1.6.1",
   "private": true,
-  "description": "SlopGuard / Gemini UI/UX Kit — mobile app design system tokens, UX theory, databases, and static AST audit engine.",
+  "description": "SlopGuard / Gemini UI/UX Kit — separated Web & Mobile App design system tokens, React components, UX theory, databases, and static AST audit engine.",
   "type": "module",
   "scripts": {
+    "web:dev": "vite --config apps/demo/vite.config.ts",
+    "web:build": "vite build --config apps/demo/vite.config.ts",
+    "web:preview": "vite preview --config apps/demo/vite.config.ts",
+    "web:typecheck": "tsc -p apps/demo/tsconfig.json --noEmit",
+    "web:build:studio": "python3 scripts/build_studio_bundle.py",
+    "web:audit": "python3 scripts/audit_engine.py components apps/demo/src docs --ci --strict",
+    "web:test:e2e": "node tests/e2e.spec.mjs",
+    "web:test:studio": "node tests/studio.spec.mjs",
+    "app:audit:system": "python3 skills/ui-ux-pro-max/scripts/system_audit.py",
+    "audit:static": "python3 scripts/audit_engine.py components apps/demo/src docs --ci --strict",
     "audit:system": "python3 skills/ui-ux-pro-max/scripts/system_audit.py",
     "eval:golden": "python3 skills/ui-ux-pro-max/scripts/eval_golden_set.py",
     "test:unit": "python3 -m unittest discover -s tests -p \"test_*.py\" -v",
-    "test": "npm run audit:system && npm run eval:golden && npm run test:unit"
+    "test:web": "npm run web:typecheck && npm run web:audit && npm run web:test:e2e && npm run web:test:studio",
+    "test:app": "npm run audit:system && npm run eval:golden && npm run test:unit",
+    "test": "npm run web:typecheck && npm run audit:system && npm run audit:static && npm run eval:golden && npm run test:unit"
+  },
+  "dependencies": {
+    "framer-motion": "^12.0.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0"
   },
   "devDependencies": {
-    "typescript": "^5.7.3"
+    "@axe-core/playwright": "^4.10.2",
+    "@tailwindcss/vite": "^4.0.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "@vitejs/plugin-react": "^4.3.4",
+    "playwright": "^1.50.1",
+    "tailwindcss": "^4.0.0",
+    "typescript": "^5.7.3",
+    "vite": "^6.1.0"
   }
 }

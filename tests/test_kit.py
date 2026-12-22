@@ -25,6 +25,16 @@ import generate_section_prompt as gsp  # noqa: E402
 
 
 class AuditEngineTestSuite(unittest.TestCase):
+    def test_kit_components_and_demo_pass_strict(self):
+        payload, exit_code = audit_engine.run_audit(
+            [KIT_ROOT / "components", KIT_ROOT / "apps" / "demo" / "src"],
+            strict=True,
+        )
+        self.assertEqual(payload["analyzerMode"], "typescript-ast+multifile-css")
+        self.assertEqual(payload["rulesEnabled"], 23)
+        self.assertEqual(payload["summary"]["score"], 100, msg=json.dumps(payload["results"], indent=2))
+        self.assertEqual(exit_code, 0)
+
     def test_all_19_rules_and_multifile_wrapper_detection(self):
         with tempfile.TemporaryDirectory() as tmp:
             root = Path(tmp)
@@ -197,9 +207,13 @@ class PromptAndGoldenTestSuite(unittest.TestCase):
 
     def test_v17_mobile_foundation(self):
         import core
-        self.assertIn("jetpack-compose", core.AVAILABLE_STACKS)
+        self.assertEqual(set(core.WEB_STACKS), {"html-tailwind", "react", "nextjs", "vue", "nuxtjs", "nuxt-ui", "svelte", "shadcn"})
+        self.assertEqual(set(core.APP_STACKS), {"swiftui", "react-native", "flutter", "jetpack-compose"})
+        self.assertTrue(set(core.WEB_STACKS).isdisjoint(set(core.APP_STACKS)))
         res = core.search_stack("LazyColumn key", "jetpack-compose", max_results=2)
         self.assertGreaterEqual(res["count"], 1)
+        web_res = core.search_stack("aria", "react", max_results=2)
+        self.assertGreaterEqual(web_res["count"], 1)
 
         mtpl = json.loads((KIT_ROOT / "skills" / "ui-ux-pro-max" / "data" / "mobile-screen-templates.json").read_text(encoding="utf-8"))
         self.assertGreaterEqual(len(mtpl["screens"]), 8)

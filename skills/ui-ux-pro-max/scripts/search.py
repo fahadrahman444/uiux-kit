@@ -6,11 +6,12 @@ Usage: python search.py "<query>" [--domain <domain>] [--stack <stack>] [--max-r
        python search.py "<query>" --design-system [-p "Project Name"]
 
 Domains: style, prompt, color, chart, landing, product, ux, typography
-Stacks: swiftui, react-native, flutter, jetpack-compose
+Web Stacks: html-tailwind, react, nextjs, vue, nuxtjs, nuxt-ui, svelte, shadcn
+App Stacks: swiftui, react-native, flutter, jetpack-compose
 """
 
 import argparse
-from core import CSV_CONFIG, AVAILABLE_STACKS, MAX_RESULTS, search, search_stack
+from core import CSV_CONFIG, AVAILABLE_STACKS, STACK_TARGETS, MAX_RESULTS, search, search_stack
 from design_system import generate_design_system
 
 
@@ -44,7 +45,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="UI Pro Max Search")
     parser.add_argument("query", help="Search query")
     parser.add_argument("--domain", "-d", choices=list(CSV_CONFIG.keys()), help="Search domain")
-    parser.add_argument("--stack", "-s", choices=AVAILABLE_STACKS, help="Stack-specific search (swiftui, react-native, flutter, jetpack-compose)")
+    parser.add_argument("--stack", "-s", choices=AVAILABLE_STACKS, help="Stack-specific search (web: html-tailwind/react/nextjs/vue/nuxtjs/nuxt-ui/svelte/shadcn; app: swiftui/react-native/flutter/jetpack-compose)")
+    parser.add_argument("--target", "-t", choices=["web", "app"], help="Restrict stack search to web or app target")
     parser.add_argument("--max-results", "-n", type=int, default=MAX_RESULTS, help="Max results (default: 3)")
     parser.add_argument("--json", action="store_true", help="Output as JSON")
     # Design system generation
@@ -56,7 +58,8 @@ if __name__ == "__main__":
     if not 1 <= args.max_results <= 25:
         parser.error("--max-results must be between 1 and 25")
 
-    # Design system takes priority
+    if args.target and args.stack and args.stack not in STACK_TARGETS[args.target]:
+        parser.error(f"--stack '{args.stack}' does not belong to --target '{args.target}' ({', '.join(STACK_TARGETS[args.target])})")
     if args.design_system:
         result = generate_design_system(args.query, args.project_name, args.format)
         print(result)
